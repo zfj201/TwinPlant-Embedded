@@ -31,6 +31,9 @@ void app_loop(void)
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 {
   if (GPIO_Pin == Touch_Pin)
+  {
+    
     touch_on_edge();
+  }
   // else if (GPIO_Pin == Echo_Pin) hcsr04_on_edge();
 }
