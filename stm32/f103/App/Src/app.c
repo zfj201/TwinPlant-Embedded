@@ -3,11 +3,14 @@
 #include "touch_sensor.h"
 #include "water_sensor.h"
 #include "oled.h"
+#include "distance_sensor.h"
+#include <tim.h>
 
 void app_init(void)
 {
   OLED_Init();
   water_init();
+  distance_init(&htim3); 
   // Initialization code for the application
   OLED_ShowString(1, 1, "touch");
 }
@@ -17,8 +20,10 @@ void app_loop(void)
   OLED_ShowNum(1, 6, touch_get_state(), 1);
   OLED_ShowNum(2, 1, water_get_adc(), 4);
   OLED_ShowNum(2, 6, water_get_level(), 3);
+  OLED_ShowNum(3, 1, distance_get_cm(), 4);
   touch_poll();
   water_poll();
+  distance_poll();
   if (touch_take_event())
   {
     if (touch_get_state())
@@ -35,5 +40,10 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
     
     touch_on_edge();
   }
-  // else if (GPIO_Pin == Echo_Pin) hcsr04_on_edge();
+}
+void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef *htim)
+{
+                                
+    distance_on_capture(htim);
+  
 }
