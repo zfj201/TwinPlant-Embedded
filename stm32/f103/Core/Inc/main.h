@@ -64,6 +64,8 @@ void Error_Handler(void);
 #define Touch_Pin GPIO_PIN_12
 #define Touch_GPIO_Port GPIOB
 #define Touch_EXTI_IRQn EXTI15_10_IRQn
+#define DHT11_Pin GPIO_PIN_13
+#define DHT11_GPIO_Port GPIOB
 
 /* USER CODE BEGIN Private defines */
 
