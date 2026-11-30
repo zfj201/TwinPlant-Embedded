@@ -59,6 +59,8 @@ void Error_Handler(void);
 /* Private defines -----------------------------------------------------------*/
 #define LED_Pin GPIO_PIN_13
 #define LED_GPIO_Port GPIOC
+#define Trig_Pin GPIO_PIN_0
+#define Trig_GPIO_Port GPIOB
 #define Touch_Pin GPIO_PIN_12
 #define Touch_GPIO_Port GPIOB
 #define Touch_EXTI_IRQn EXTI15_10_IRQn
