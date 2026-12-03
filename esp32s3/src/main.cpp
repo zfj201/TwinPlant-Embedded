@@ -7,6 +7,7 @@
 #include "util/log.h"
 #include "util/device.h"
 #include "util/time_sync.h"
+#include "mock/mock_devices.h"
 
 uint32_t last_print_time = 0;
 static uint32_t last_publish_time = 0;
@@ -54,7 +55,12 @@ void loop() {
   }
   time_sync_update();
   mqtt_manager_update();
-  
+
+#if TP_MOCK
+  // 接上 UART 后去掉 -DTP_MOCK=1，设备数据改由 uart_bridge 产生
+  mock_update();
+#endif
+
   if (mqtt_manager_is_connected() &&
       millis() - last_publish_time >= mqtt_cfg::PUBLISH_INTERVAL_MS) {
       last_publish_time = millis();
