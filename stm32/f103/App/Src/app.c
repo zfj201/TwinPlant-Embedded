@@ -5,12 +5,15 @@
 #include "oled.h"
 #include "distance_sensor.h"
 #include <tim.h>
+#include "DHT11.h"
 
 void app_init(void)
 {
   OLED_Init();
   water_init();
-  distance_init(&htim3); 
+  distance_init(&htim3);
+  // DHT11 初始化需要写在distance_init之后，以来distance_init开启的 TIM3 的计数器来计微秒
+  humiture_init(&htim3);
   // Initialization code for the application
   OLED_ShowString(1, 1, "touch");
 }
@@ -24,6 +27,9 @@ void app_loop(void)
   touch_poll();
   water_poll();
   distance_poll();
+  humiture_poll();
+  OLED_ShowNum(4, 1, humiture_get_temp(), 3);
+  OLED_ShowNum(4, 5, humiture_get_humi(), 3);
   if (touch_take_event())
   {
     if (touch_get_state())
