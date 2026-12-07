@@ -20,6 +20,7 @@ struct FanValue       { int32_t rpm; int32_t target_rpm; bool stalled; };
 struct HvValue        { float distance; };  // m
 struct IncubatorValue { bool touched; };
 struct TiltValue      { float q[4]; float roll; float pitch; };  // q 为芯片坐标系 [w,x,y,z]，角度为度
+struct ClimateValue   { float temperature; float humidity; };     // ℃、%RH
 
 // 解码后的控制请求。字符串都复制进定长数组，不指向 PubSubClient 的缓冲区，可以直接放进队列。
 struct CtrlReq {
