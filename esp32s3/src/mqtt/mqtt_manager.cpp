@@ -4,6 +4,7 @@
 #include "topic.h"
 #include "message_fmt.h"
 #include "../config/mqtt_config.h"
+#include "../config/secrets.h"
 #include <PubSubClient.h>
 #include <WiFi.h>
 #include "../network/wifi_manager.h"
@@ -54,8 +55,13 @@ static bool try_connect()
 {
     LOG_I(TAG, "connecting to %s:%u", mqtt_cfg::BROKER_HOST, (unsigned)mqtt_cfg::BROKER_PORT);
     const uint32_t t0 = millis();
+    // 空字符串时传 nullptr，兼容不需要认证的匿名 broker。
+    const char* user = (MQTT_USER[0] != '\0') ? MQTT_USER : nullptr;
+    const char* pass = (MQTT_PASSWORD[0] != '\0') ? MQTT_PASSWORD : nullptr;
     // 连接的同时设立遗嘱消息。
-    bool success = mqttClient.connect(gateway_id, status_offline.topic, 1, true, status_offline.payload);
+    bool success = mqttClient.connect(
+        gateway_id, user, pass,
+        status_offline.topic, 1, true, status_offline.payload);
     uint32_t take_time = millis() - t0;
     if (success)
     {
