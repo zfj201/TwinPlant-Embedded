@@ -5,19 +5,20 @@
 /* ---------- 小端写入 ----------
  * 逐字节写，不 memcpy 结构体：结构体的对齐和填充由编译器决定，三块板不保证一致。
  * 返回写完之后的位置，方便连续写。 */
+// 无符号16位小端写入，返回下一个空位置，方便接着写
 static uint8_t *put_u16(uint8_t *p, uint16_t v)
 {
     p[0] = (uint8_t)(v & 0xFFu);
     p[1] = (uint8_t)(v >> 8);
     return p + 2;
 }
-
+// 有符号16位小端写入，按补码原样发，接收方再转回 int16_t
 static uint8_t *put_i16(uint8_t *p, int16_t v)
 {
     /* 有符号数按补码原样发，接收方再转回 int16_t */
     return put_u16(p, (uint16_t)v);
 }
-
+// 无符号32位小端写入
 static uint8_t *put_u32(uint8_t *p, uint32_t v)
 {
     p[0] = (uint8_t)(v & 0xFFu);
@@ -50,6 +51,14 @@ uint16_t tp_crc16(const uint8_t *data, uint16_t len)
 }
 
 /* ---------- 组帧 ---------- */
+/*
+buf: 准备好的空数组
+cap: buf 的容量
+type: 消息类型
+seq: 序号，0~255，接收方按 SEQ 推算丢帧数
+payload: 数据区，长度 len
+返回值：实际写入的帧长度，0 表示参数错误
+*/
 uint16_t tp_uart_build_frame(uint8_t *buf, uint16_t cap, tp_msg_type_t type, uint8_t seq,
                              const uint8_t *payload, uint8_t len)
 {
@@ -68,6 +77,7 @@ uint16_t tp_uart_build_frame(uint8_t *buf, uint16_t cap, tp_msg_type_t type, uin
     buf[4] = seq;
     buf[5] = len;
     if (len > 0) {
+        // 把 payload 里的 len 个字节，原封不动复制粘贴到 buf 数组第 6 格往后的位置。
         memcpy(&buf[TP_UART_HDR_LEN], payload, len);
     }
 
