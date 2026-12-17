@@ -14,6 +14,7 @@ static constexpr uint32_t FAN_INTERVAL_MS       = 200;   // 5 Hz
 static constexpr uint32_t HV_INTERVAL_MS        = 100;   // 10 Hz
 static constexpr uint32_t INCUBATOR_INTERVAL_MS = 2000;  // 状态变化时另外立即发一条
 static constexpr uint32_t TILT_INTERVAL_MS      = 50;    // 20 Hz
+static constexpr uint32_t CLIMATE_INTERVAL_MS   = 2000;  // 和 F103 上报周期一致
 
 static constexpr float TWO_PI_F   = 2.0f * (float)M_PI;
 static constexpr float DEG_TO_RAD_F = (float)M_PI / 180.0f;
@@ -183,6 +184,19 @@ static void tilt_update(uint32_t now)
     publish(msg_tilt_data(&m, v, TP_QUALITY_GOOD, MsgSrc::MOCK), m);
 }
 
+// 温湿度：温度 90 s 周期正弦 18 ↔ 32 ℃，湿度 70 s 周期正弦 40 ↔ 80 %RH
+static void climate_update(uint32_t now)
+{
+    static uint32_t last = 0;
+    if (!due(now, &last, CLIMATE_INTERVAL_MS))
+    {
+        return;
+    }
+    const ClimateValue v{25.0f + 7.0f * sine(now, 90000), 60.0f + 20.0f * sine(now, 70000)};
+    MqttMsg m;
+    publish(msg_climate_data(&m, v, TP_QUALITY_GOOD, MsgSrc::MOCK), m);
+}
+
 // ==================== 对外函数 ====================
 void mock_update(void)
 {
@@ -197,4 +211,5 @@ void mock_update(void)
     hv_update(now);
     incubator_update(now);
     tilt_update(now);
+    climate_update(now);
 }

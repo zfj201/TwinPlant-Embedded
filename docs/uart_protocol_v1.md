@@ -1,6 +1,6 @@
 # UART 协议 V1
 
-状态：草案，待评审。评审通过后再写 `shared/tp_uart.h` 和各端代码。
+状态：一期定稿。
 
 本文只定义两段 UART 链路的帧格式和消息内容：
 
@@ -136,7 +136,7 @@ F407 转发 F103 的 DATA 时，PAYLOAD 原样转发，不修改 QUALITY，只�
 | key | 名称 | MQTT key | 适用设备 | value |
 |---|---|---|---|---|
 | 0x01 | SET_RPM | `setRpm` | FAN | 目标转速，按 `tp_fan_rpm_check()` 校验 |
-| 0x02 | RESET | `reset` | 待定 | 填 0 |
+| 0x02 | RESET | `reset` | 保留，一期不用 | 填 0 |
 
 requestId 完整传给 F407，因为 AGENTS.md 要求 F407 的控制日志带 requestId。字符串会占 30 字节左右，但控制请求的频率很低，这点开销可以接受。
 
@@ -173,14 +173,14 @@ requestId 完整传给 F407，因为 AGENTS.md 要求 F407 的控制日志带 re
 | 3 HV | 高压区距离 | `distance: uint16` | 2 | 1 mm，范围 20～4000 | `HvValue.distance = distance / 1000.0f`（m） |
 | 4 INCUBATOR | 触摸 | `touched: uint8` | 1 | 0/1 | `IncubatorValue.touched` |
 | 5 TILT | 倾斜 IMU | `q: int16×4, roll: int16, pitch: int16` | 12 | q 为 0.0001，角度为 0.1° | `TiltValue` 对应字段 |
-| 6 CLIMATE（待新增） | 温湿度 | `temp: int16, humi: uint16` | 4 | 0.1 ℃，0.1 %RH | 待新增 `ClimateValue` |
+| 6 CLIMATE | 温湿度 | `temp: int16, humi: uint16` | 4 | 0.1 ℃，0.1 %RH | `ClimateValue.temperature = temp / 10.0f`，`humidity = humi / 10.0f` |
 
 说明：
 
 - 缩放系数按 ESP32 发 JSON 时保留的小数位来定（`round1`、`round4`），UART 上不丢精度。
 - DHT11 只能给出整数，但温湿度仍按 0.1 存，以后换 DHT22 或 SHT30 时布局不用改。
 - 温度用有符号数，因为温室舱外可能低于 0 ℃。
-- TILT 的 IMU 目前接在 ESP32 上（`esp32s3/src/sensors/imu.cpp`），一期不经过 UART。这里先定布局，以后如果 IMU 改接到 F407 就直接用。
+- TILT 的 IMU 接在 ESP32 上（`esp32s3/src/sensors/imu.cpp`），一期不经过 UART。这里先定布局，以后如果 IMU 改接到 F407 就直接用。
 - FAN 的数据由 F407 产生，只出现在链路 B。
 
 ### 6.1 数据质量的判定规则
@@ -290,10 +290,8 @@ SOF    VER TYPE SEQ LEN DEV QUA level  CRC16
 - 只在保留位或保留的 TYPE、DEV、key 编号上新增定义时，VER 不变。
 - 三块板子必须烧录同一 VER 的固件。版本不一致时帧会被丢弃，并在 F407 日志中记录。
 
-## 14. 待确认
+## 14. 已确认事项
 
-1. **温湿度没有设备编号**。需要在 `tp_model.h` 中新增 `TP_DEV_CLIMATE = 6`，同时修改 ESP32 的 `DEV_NAMES`、`device_data.h` 和前端 `type.ts`。设备字符串 ID 也要定（例如 `climate-01`）。
-2. **RESET 控制项**：`CtrlReq` 的注释里提到了 `reset`，但 `key_allowed()` 目前只允许 `setRpm`。需要确定 reset 作用于哪个设备、做什么。
-3. **光照和土壤湿度**：README 一期列了这两项，目前没有驱动。如果一期要做，需要分配设备编号并在第 6 节补上布局。
-4. **继电器和 RGB LED** 的控制项还没定义，等 F407 执行器方案确定后补到 5.3 的 key 表。
-5. **TILT 的数据来源**：IMU 一期是否一直留在 ESP32 上。
+1. 温湿度设备编号为 `TP_DEV_CLIMATE = 6`，MQTT 设备 ID 为 `climate-01`，JSON 的 value 为 `{ temperature, humidity }`（℃、%RH，保留 1 位小数）。
+2. TILT 的 IMU 一期固定接在 ESP32 上，链路 A、B 都不传 TILT 数据。
+3. 以下内容一期不做，二期再定：RESET 控制项、光照和土壤湿度、继电器和 RGB LED 的控制项。

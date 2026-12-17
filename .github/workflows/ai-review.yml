@@ -1,0 +1,68 @@
+name: AI Code Review
+
+on:
+  pull_request:
+    types: [opened, ready_for_review]
+    branches: [master, main]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: ai-review-pr-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: AI Review (Non-blocking)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: >-
+      (
+        github.event_name == 'pull_request' &&
+        !github.event.pull_request.draft &&
+        github.event.pull_request.head.repo.full_name == github.repository
+      ) || (
+        github.event_name == 'issue_comment' &&
+        github.event.issue.pull_request != null &&
+        github.event.comment.author_association == 'OWNER' &&
+        startsWith(github.event.comment.body, '/ai-review')
+      )
+
+    steps:
+      - name: Checkout trusted scripts
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: |
+            .github/scripts
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run AI code review
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+          COMMENT_ID: ${{ github.event.comment.id || '' }}
+          COMMENT_BODY: ${{ github.event.comment.body || '' }}
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          AI_BASE_URL: ${{ secrets.AI_BASE_URL || vars.AI_BASE_URL }}
+          AI_MODEL: ${{ secrets.AI_MODEL || vars.AI_MODEL }}
+          AI_MAX_DIFF_CHARS: ${{ vars.AI_MAX_DIFF_CHARS || '32000' }}
+          AI_MAX_TOKENS: ${{ vars.AI_MAX_TOKENS || '1600' }}
+        run: |
+          if [ ! -f .github/scripts/ai-review.mjs ]; then
+            echo "::notice::AI Review 脚本尚未合入默认分支，合入后将自动生效。"
+            exit 0
+          fi
+          node .github/scripts/ai-review.mjs

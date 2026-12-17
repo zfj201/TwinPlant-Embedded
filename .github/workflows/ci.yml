@@ -1,0 +1,193 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  detect-changes:
+    name: Detect Affected Firmware
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      f103: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.filter.outputs.f103 }}
+      f407: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.filter.outputs.f407 }}
+      esp32s3: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.filter.outputs.esp32s3 }}
+
+    steps:
+      - name: Checkout repository
+        if: github.event_name != 'workflow_dispatch'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Filter changed paths
+        if: github.event_name != 'workflow_dispatch'
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            f103:
+              - 'stm32/f103/**'
+              - 'shared/**'
+              - '.github/workflows/ci.yml'
+            f407:
+              - 'stm32/f407/**'
+              - 'shared/**'
+              - '.github/workflows/ci.yml'
+            esp32s3:
+              - 'esp32s3/**'
+              - 'shared/**'
+              - '.github/workflows/ci.yml'
+
+  build-f103:
+    name: Build STM32F103
+    needs: detect-changes
+    if: needs.detect-changes.outputs.f103 == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Cache PlatformIO toolchain
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio
+            ~/.cache/pip
+          key: pio-f103-${{ runner.os }}-${{ hashFiles('stm32/f103/platformio.ini') }}
+          restore-keys: |
+            pio-f103-${{ runner.os }}-
+
+      - name: Install PlatformIO
+        run: |
+          python -m pip install --upgrade pip
+          pip install platformio
+
+      - name: Compile STM32F103 firmware
+        working-directory: stm32/f103
+        run: pio run
+
+  build-f407:
+    name: Build STM32F407
+    needs: detect-changes
+    if: needs.detect-changes.outputs.f407 == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Cache PlatformIO toolchain
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio
+            ~/.cache/pip
+          key: pio-f407-${{ runner.os }}-${{ hashFiles('stm32/f407/platformio.ini') }}
+          restore-keys: |
+            pio-f407-${{ runner.os }}-
+
+      - name: Install PlatformIO
+        run: |
+          python -m pip install --upgrade pip
+          pip install platformio
+
+      - name: Compile STM32F407 firmware
+        working-directory: stm32/f407
+        run: pio run
+
+  build-esp32s3:
+    name: Build ESP32-S3
+    needs: detect-changes
+    if: needs.detect-changes.outputs.esp32s3 == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Cache PlatformIO toolchain and libraries
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio
+            ~/.cache/pip
+            esp32s3/.pio/libdeps
+          key: pio-esp32s3-${{ runner.os }}-${{ hashFiles('esp32s3/platformio.ini') }}
+          restore-keys: |
+            pio-esp32s3-${{ runner.os }}-
+
+      - name: Install PlatformIO
+        run: |
+          python -m pip install --upgrade pip
+          pip install platformio
+
+      - name: Prepare placeholder secrets.h for CI build
+        run: cp esp32s3/src/config/secrets.example.h esp32s3/src/config/secrets.h
+
+      - name: Compile ESP32-S3 firmware
+        working-directory: esp32s3
+        run: pio run
+
+  ci-gate:
+    name: CI Gate
+    needs: [detect-changes, build-f103, build-f407, build-esp32s3]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Summarize and enforce build results
+        env:
+          RES_DETECT: ${{ needs.detect-changes.result }}
+          RES_F103: ${{ needs.build-f103.result }}
+          RES_F407: ${{ needs.build-f407.result }}
+          RES_ESP32S3: ${{ needs.build-esp32s3.result }}
+        run: |
+          {
+            echo "### Embedded Firmware CI Summary"
+            echo ""
+            echo "| Job | Result |"
+            echo "| --- | --- |"
+            echo "| Detect Changes | \`${RES_DETECT}\` |"
+            echo "| STM32F103 | \`${RES_F103}\` |"
+            echo "| STM32F407 | \`${RES_F407}\` |"
+            echo "| ESP32-S3 | \`${RES_ESP32S3}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          for r in "$RES_DETECT" "$RES_F103" "$RES_F407" "$RES_ESP32S3"; do
+            if [ "$r" != "success" ] && [ "$r" != "skipped" ]; then
+              echo "::error::One or more CI jobs failed or were cancelled."
+              exit 1
+            fi
+          done

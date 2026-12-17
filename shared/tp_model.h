@@ -42,7 +42,8 @@ enum {
     TP_DEV_HV,      //高压
     TP_DEV_INCUBATOR,       //触摸传感器
     TP_DEV_TILT,        //倾斜传感器IMU
-    TP_DEV_COUNT = TP_DEV_TILT      /* 有效编号为 1..TP_DEV_COUNT */
+    TP_DEV_CLIMATE,     //温湿度
+    TP_DEV_COUNT = TP_DEV_CLIMATE   /* 有效编号为 1..TP_DEV_COUNT */
 };
 
 /* ---------- 控制项取值范围 ---------- */

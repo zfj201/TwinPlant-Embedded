@@ -12,7 +12,7 @@ static const char* TAG = "msg";
 // ==================== 映射表 ====================
 // 设备字符串只在这里出现。下标是 tp_dev_t，0 号是网关，不用
 static const char* const DEV_NAMES[TP_DEV_COUNT + 1] = {
-    nullptr, "tank-01", "fan-01", "hv-01", "incubator-01", "tilt-01",
+    nullptr, "tank-01", "fan-01", "hv-01", "incubator-01", "tilt-01", "climate-01",
 };
 
 // 设备下标转name，非法编号返回 nullptr
@@ -178,6 +178,17 @@ bool msg_tilt_data(MqttMsg* out, const TiltValue& v, tp_quality_t q, MsgSrc s){
     value["roll"] = round1(v.roll);
     value["pitch"] = round1(v.pitch);
 
+    return finish(doc, out);
+}
+bool msg_climate_data(MqttMsg* out, const ClimateValue& v, tp_quality_t q, MsgSrc s){
+    if(!topic_dev_data(out->topic, sizeof(out->topic), dev_name(TP_DEV_CLIMATE)))
+    {
+        return false;
+    }
+    JsonDocument doc;
+    JsonObject value = fill_dev_data(doc, TP_DEV_CLIMATE, q, s);
+    value["temperature"] = round1(v.temperature);
+    value["humidity"] = round1(v.humidity);
     return finish(doc, out);
 }
 

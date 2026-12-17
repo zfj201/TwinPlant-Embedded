@@ -6,6 +6,8 @@
 #include "distance_sensor.h"
 #include <tim.h>
 #include "DHT11.h"
+#include <usart.h>
+#include "uart_tx.h"
 
 void app_init(void)
 {
@@ -14,6 +16,7 @@ void app_init(void)
   distance_init(&htim3);
   // DHT11 初始化需要写在distance_init之后，以来distance_init开启的 TIM3 的计数器来计微秒
   humiture_init(&htim3);
+  uart_tx_init(&huart1);
   // Initialization code for the application
   OLED_ShowString(1, 1, "touch");
 }
@@ -51,5 +54,21 @@ void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef *htim)
 {
                                 
     distance_on_capture(htim);
-  
+
+}
+
+void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart)
+{
+  if (huart->Instance == USART1)
+  {
+    uart_tx_on_tx_done(huart);
+  }
+}
+
+void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
+{
+  if (huart->Instance == USART1)
+  {
+    uart_tx_on_error(huart);
+  }
 }

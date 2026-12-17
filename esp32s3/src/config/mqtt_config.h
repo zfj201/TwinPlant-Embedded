@@ -5,7 +5,7 @@
 namespace mqtt_cfg {
 
 // ---------- Broker ----------
-constexpr const char* BROKER_HOST = "broker.emqx.io";
+constexpr const char* BROKER_HOST = "82.157.194.233";
 constexpr uint16_t BROKER_PORT = 1883;
 
 // ---------- 连接参数 ----------

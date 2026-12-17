@@ -1,0 +1,12 @@
+{
+  "name": "tp-shared",
+  "version": "1.0.0",
+  "description": "TwinPlant 三套固件共用的协议代码：应用层数据模型（tp_model.h）和 UART 帧编解码（tp_uart）。三个工程通过 lib_deps = symlink:// 引用。",
+  "frameworks": "*",
+  "platforms": "*",
+  "build": {
+    "srcDir": ".",
+    "includeDir": ".",
+    "srcFilter": ["-<*>", "+<*.c>"]
+  }
+}

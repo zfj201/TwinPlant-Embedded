@@ -16,6 +16,7 @@ bool msg_fan_data(MqttMsg* out, const FanValue& v, tp_quality_t q, MsgSrc s);
 bool msg_hv_data(MqttMsg* out, const HvValue& v, tp_quality_t q, MsgSrc s);
 bool msg_incubator_data(MqttMsg* out, const IncubatorValue& v, tp_quality_t q, MsgSrc s);
 bool msg_tilt_data(MqttMsg* out, const TiltValue& v, tp_quality_t q, MsgSrc s);
+bool msg_climate_data(MqttMsg* out, const ClimateValue& v, tp_quality_t q, MsgSrc s);
 
 bool msg_heartbeat(MqttMsg* out, const HeartbeatValue& v);
 bool msg_status(MqttMsg* out, bool online);    
